@@ -1,21 +1,29 @@
+import os
+
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 
 # 数据库URL
-ASYNC_DATABASE_URL = "mysql+aiomysql://root:1@localhost:3306/news_app?charset=utf8mb4"
+# 优先读取环境变量 DATABASE_URL，未设置时回退到本地开发默认值。
+# 形如：mysql+aiomysql://<用户>:<密码>@<主机>:<端口>/<库名>?charset=utf8mb4
+# 不要把真实密码提交到仓库。
+ASYNC_DATABASE_URL = os.getenv(
+    "DATABASE_URL",
+    "mysql+aiomysql://root:change-me@127.0.0.1:3306/news_app?charset=utf8mb4",
+)
 
 # 创建异步引擎
 async_engine = create_async_engine(
     ASYNC_DATABASE_URL,
-    echo=True, # 可选，是否打印 SQL日志
-    pool_size=10, # 设置连接池中保持的持久的连接数
-    max_overflow=20, # 允许连接池中连接数溢出的最大值
+    echo=os.getenv("SQL_ECHO", "").lower() in ("1", "true"),  # 可选，是否打印 SQL 日志
+    pool_size=10,  # 设置连接池中保持的持久的连接数
+    max_overflow=20,  # 允许连接池中连接数溢出的最大值
 )
 
 # 创建异步会话工厂
 AsyncSessionLocal = async_sessionmaker(
-    bind=async_engine, # 指定引擎
-    class_=AsyncSession, # 指定会话类
-    expire_on_commit=False # 设置为 False，表示会话对象在提交时将不关闭连接
+    bind=async_engine,  # 指定引擎
+    class_=AsyncSession,  # 指定会话类
+    expire_on_commit=False  # 设置为 False，表示会话对象在提交时将不关闭连接
 )
 
 # 依赖项，用于获取数据库会话
